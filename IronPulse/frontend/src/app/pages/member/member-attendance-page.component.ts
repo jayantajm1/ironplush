@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Calendar, Clock, Flame, Sparkles, Timer, LucideAngularModule } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { MemberPortalApiService } from '../../services/member-portal-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { MemberAttendanceStats } from '../../models/gym.models';
 
 @Component({
@@ -96,8 +97,8 @@ import type { MemberAttendanceStats } from '../../models/gym.models';
   `,
 })
 export class MemberAttendancePageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly memberApi = inject(MemberPortalApiService);
+  private readonly toast = inject(ToastService);
 
   readonly FlameIcon = Flame;
   readonly CalendarIcon = Calendar;
@@ -109,9 +110,9 @@ export class MemberAttendancePageComponent implements OnInit {
   readonly loading = signal(true);
 
   ngOnInit() {
-    this.api.getMemberAttendance()
+    this.memberApi.getAttendance()
       .then((res) => this.data.set(res))
-      .catch((err) => this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load attendance', type: 'error' }))
+      .catch((err) => this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load attendance', type: 'error' }))
       .finally(() => this.loading.set(false));
   }
 

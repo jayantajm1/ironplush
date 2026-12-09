@@ -1,7 +1,7 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, QrCode, X, CheckCircle2, Flame, Sparkles, AlertTriangle } from 'lucide-angular';
-import { ApiService } from '../services/api.service';
+import { PublicApiService } from '../services/public-api.service';
 import type { CheckInResponse } from '../models/gym.models';
 
 @Component({
@@ -97,7 +97,7 @@ import type { CheckInResponse } from '../models/gym.models';
   `,
 })
 export class KioskModalComponent {
-  private readonly api = inject(ApiService);
+  private readonly publicApi = inject(PublicApiService);
 
   readonly open = input.required<boolean>();
   readonly closed = output<void>();
@@ -120,7 +120,7 @@ export class KioskModalComponent {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const res = await this.api.kioskCheckIn(this.code.trim());
+      const res = await this.publicApi.kioskCheckIn(this.code.trim());
       this.result.set(res);
       this.code = '';
       this.checkedIn.emit();

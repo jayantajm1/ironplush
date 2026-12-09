@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AlertTriangle, CheckCircle2, Flame, LogOut, Search, Sparkles, UserCheck, LucideAngularModule } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { AdminApiService } from '../../services/admin-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { AttendanceRecord, CheckInResponse, Member } from '../../models/gym.models';
 import { StatusBadgeComponent } from '../../components/status-badge.component';
 
@@ -138,8 +139,8 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
   `,
 })
 export class AttendancePageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly adminApi = inject(AdminApiService);
+  private readonly toast = inject(ToastService);
 
   readonly SparklesIcon = Sparkles;
   readonly FlameIcon = Flame;
@@ -187,12 +188,12 @@ export class AttendancePageComponent implements OnInit {
 
   async load() {
     try {
-      const res = await this.api.getAttendance();
+      const res = await this.adminApi.getAttendance();
       this.date.set(res.date);
       this.members.set(res.members);
       this.records.set(res.records);
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load attendance', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load attendance', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -205,16 +206,16 @@ export class AttendancePageComponent implements OnInit {
   async checkIn(member: Member) {
     this.busyId.set(member.id);
     try {
-      const res = await this.api.checkIn(member.id, 'mobile');
+      const res = await this.adminApi.checkIn(member.id, 'mobile');
       this.lastGreeting.set(res);
-      this.toast.emit({
+      this.toast.show({
         message: res.alreadyCheckedIn
           ? `${member.full_name} is already checked in today`
           : `Checked in ${member.full_name}!`,
       });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Check-in failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Check-in failed', type: 'error' });
     } finally {
       this.busyId.set(null);
     }
@@ -223,11 +224,11 @@ export class AttendancePageComponent implements OnInit {
   async checkOut(member: Member) {
     this.busyId.set(member.id);
     try {
-      await this.api.checkOut(member.id);
-      this.toast.emit({ message: `Checked out ${member.full_name}` });
+      await this.adminApi.checkOut(member.id);
+      this.toast.show({ message: `Checked out ${member.full_name}` });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Check-out failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Check-out failed', type: 'error' });
     } finally {
       this.busyId.set(null);
     }

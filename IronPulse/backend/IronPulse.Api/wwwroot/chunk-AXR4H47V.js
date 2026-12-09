@@ -1,0 +1,1 @@
+import{N as s,ka as o}from"./chunk-TTOHFXGI.js";var a=class t{toast=o(null);toastTimer;show(e){this.toast.set(e),this.toastTimer&&clearTimeout(this.toastTimer),this.toastTimer=setTimeout(()=>this.toast.set(null),4e3)}static \u0275fac=function(i){return new(i||t)};static \u0275prov=s({token:t,factory:t.\u0275fac,providedIn:"root"})};export{a};

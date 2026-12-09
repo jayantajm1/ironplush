@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Heart, MessageCircle, Send, ShieldCheck, Users, LucideAngularModule } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { MemberPortalApiService } from '../../services/member-portal-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { CommunityMessage } from '../../models/gym.models';
 
 @Component({
@@ -100,8 +101,8 @@ import type { CommunityMessage } from '../../models/gym.models';
   `,
 })
 export class MemberCommunityPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly memberApi = inject(MemberPortalApiService);
+  private readonly toast = inject(ToastService);
 
   readonly UsersIcon = Users;
   readonly SendIcon = Send;
@@ -128,10 +129,10 @@ export class MemberCommunityPageComponent implements OnInit {
 
   async load() {
     try {
-      const res = await this.api.getCommunityMessages();
+      const res = await this.memberApi.getCommunityMessages();
       this.messages.set(res.messages);
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load community', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load community', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -141,12 +142,12 @@ export class MemberCommunityPageComponent implements OnInit {
     if (!this.text.trim()) return;
     this.posting.set(true);
     try {
-      await this.api.postCommunityMessage({ category: this.category(), message: this.text });
+      await this.memberApi.postCommunityMessage({ category: this.category(), message: this.text });
       this.text = '';
-      this.toast.emit({ message: 'Message shared with the gym community!' });
+      this.toast.show({ message: 'Message shared with the gym community!' });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to post', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to post', type: 'error' });
     } finally {
       this.posting.set(false);
     }
@@ -154,10 +155,10 @@ export class MemberCommunityPageComponent implements OnInit {
 
   async toggleLike(id: number) {
     try {
-      await this.api.toggleCommunityLike(id);
+      await this.memberApi.toggleCommunityLike(id);
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Action failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Action failed', type: 'error' });
     }
   }
 }

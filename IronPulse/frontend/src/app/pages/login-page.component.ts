@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   Dumbbell,
   KeyRound,
@@ -15,7 +16,10 @@ import {
   X,
   LucideAngularModule,
 } from 'lucide-angular';
-import { ApiService, setStoredToken } from '../services/api.service';
+import { setStoredToken } from '../services/api-client';
+import { AuthApiService } from '../services/auth-api.service';
+import { PublicApiService } from '../services/public-api.service';
+import { AuthService } from '../services/auth.service';
 import type { AuthUser, OAuthProvidersStatus, Plan } from '../models/gym.models';
 import { KioskModalComponent } from '../components/kiosk-modal.component';
 
@@ -373,7 +377,10 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
   `,
 })
 export class LoginPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
+  private readonly authApi = inject(AuthApiService);
+  private readonly publicApi = inject(PublicApiService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly initialError = input<string | null>(null);
   readonly loggedIn = output<AuthUser>();
@@ -424,9 +431,9 @@ export class LoginPageComponent implements OnInit {
   sandboxEmail = '';
 
   ngOnInit() {
-    this.error.set(this.initialError());
-    this.api.getOAuthProviders().then((s) => this.oauthStatus.set(s)).catch(() => {});
-    this.api.getPublicPlans().then((res) => {
+    this.error.set(this.initialError() ?? this.auth.authError());
+    this.authApi.getOAuthProviders().then((s) => this.oauthStatus.set(s)).catch(() => {});
+    this.publicApi.getPublicPlans().then((res) => {
       this.plans.set(res.plans);
       if (res.plans.length > 0) this.regPlanId = res.plans[0].id;
     }).catch(() => {});
@@ -457,10 +464,10 @@ export class LoginPageComponent implements OnInit {
       const res =
         this.action() === 'signin'
           ? this.role() === 'member'
-            ? await this.api.memberLogin(this.identifier, this.pin)
-            : await this.api.login(this.email, this.password)
+            ? await this.authApi.memberLogin(this.identifier, this.pin)
+            : await this.authApi.login(this.email, this.password)
           : this.role() === 'member'
-            ? await this.api.registerMember({
+            ? await this.authApi.registerMember({
                 full_name: this.regName,
                 phone: this.regPhone,
                 email: this.regEmail,
@@ -469,13 +476,15 @@ export class LoginPageComponent implements OnInit {
                 plan_id: this.regPlanId,
                 whatsapp_opt_in: this.regOptIn,
               })
-            : await this.api.registerStaff({
+            : await this.authApi.registerStaff({
                 name: this.staffRegName,
                 email: this.staffRegEmail,
                 password: this.staffRegPassword,
               });
       setStoredToken(res.token);
+      this.auth.setAuthenticatedUser(res.user);
       this.loggedIn.emit(res.user);
+      void this.router.navigate([this.auth.defaultRouteForUser(res.user)]);
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : 'Authentication failed');
     } finally {
@@ -486,8 +495,11 @@ export class LoginPageComponent implements OnInit {
   handleOAuth(provider: 'google' | 'github') {
     this.error.set(null);
     if (this.oauthStatus()[provider].configured) {
-      const origin = encodeURIComponent(window.location.origin);
-      window.location.href = `/api/auth/oauth/${provider}?role=${this.role()}&origin=${origin}`;
+      window.location.href = this.authApi.getOAuthLoginUrl(
+        provider,
+        this.role(),
+        window.location.origin
+      );
       return;
     }
     this.sandboxProvider.set(provider);
@@ -501,7 +513,7 @@ export class LoginPageComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const res = await this.api.oauthSandboxLogin({
+      const res = await this.authApi.oauthSandboxLogin({
         provider,
         role: this.role(),
         email: this.sandboxEmail,
@@ -509,7 +521,9 @@ export class LoginPageComponent implements OnInit {
       });
       setStoredToken(res.token);
       this.sandboxProvider.set(null);
+      this.auth.setAuthenticatedUser(res.user);
       this.loggedIn.emit(res.user);
+      void this.router.navigate([this.auth.defaultRouteForUser(res.user)]);
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : 'OAuth2 login failed');
     } finally {

@@ -1,232 +1,126 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { catchError, firstValueFrom, throwError } from 'rxjs';
+import { AuthApiService } from './auth-api.service';
+import { PublicApiService } from './public-api.service';
+import { AdminApiService } from './admin-api.service';
+import { MemberPortalApiService } from './member-portal-api.service';
 import type {
   Announcement,
-  AttendanceRecord,
-  AuthUser,
-  CheckInResponse,
-  CommunityMessage,
-  DashboardData,
   GymSettings,
-  Member,
-  MemberAttendanceStats,
-  MemberOverview,
-  MemberPlansData,
   MemberQuery,
   MotivationTemplate,
-  OAuthProvidersStatus,
   Plan,
-  ProgressLog,
-  RenewalCandidate,
-  WhatsAppLog,
+  UpdateMemberPayload,
+  CommunityMessage,
 } from '../models/gym.models';
 
-const TOKEN_KEY = 'ironpulse_token';
-
-export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setStoredToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
-  }
-}
-
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = getStoredToken();
-  const cloned = token
-    ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-    : req;
-
-  return next(cloned).pipe(
-    catchError((err: HttpErrorResponse) => {
-      if (err.status === 401) {
-        setStoredToken(null);
-      }
-      const message =
-        (err.error && typeof err.error === 'object' && 'error' in err.error
-          ? String(err.error.error)
-          : null) || `Request failed (${err.status})`;
-      return throwError(() => new Error(message));
-    })
-  );
-};
+export { buildApiUrl, getStoredToken, setStoredToken, authInterceptor } from './api-client';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  private readonly http = inject(HttpClient);
+  readonly auth = inject(AuthApiService);
+  readonly public = inject(PublicApiService);
+  readonly admin = inject(AdminApiService);
+  readonly memberPortal = inject(MemberPortalApiService);
+
+  getOAuthLoginUrl(provider: 'google' | 'github', role: 'member' | 'staff', origin: string): string {
+    return this.auth.getOAuthLoginUrl(provider, role, origin);
+  }
 
   login(email: string, password: string) {
-    return firstValueFrom(
-      this.http.post<{ token: string; user: AuthUser }>('/api/auth/login', { email, password })
-    );
+    return this.auth.login(email, password);
   }
 
   memberLogin(identifier: string, pin: string) {
-    return firstValueFrom(
-      this.http.post<{ token: string; user: AuthUser }>('/api/auth/member-login', {
-        identifier,
-        pin,
-      })
-    );
+    return this.auth.memberLogin(identifier, pin);
   }
 
   getPublicPlans() {
-    return firstValueFrom(
-      this.http.get<{ plans: Array<Pick<Plan, 'id' | 'name' | 'duration_days' | 'price' | 'description'>> }>(
-        '/api/public/plans'
-      )
-    );
+    return this.public.getPublicPlans();
   }
 
-  registerMember(payload: {
-    full_name: string;
-    phone: string;
-    email?: string;
-    pin: string;
-    goal?: string;
-    plan_id?: number;
-    whatsapp_opt_in?: boolean;
-  }) {
-    return firstValueFrom(
-      this.http.post<{ token: string; user: AuthUser }>('/api/auth/register', {
-        accountType: 'member',
-        ...payload,
-      })
-    );
+  getHealth() {
+    return this.public.getHealth();
+  }
+
+  registerMember(payload: Parameters<AuthApiService['registerMember']>[0]) {
+    return this.auth.registerMember(payload);
   }
 
   registerStaff(payload: { name: string; email: string; password: string }) {
-    return firstValueFrom(
-      this.http.post<{ token: string; user: AuthUser }>('/api/auth/register', {
-        accountType: 'staff',
-        ...payload,
-      })
-    );
+    return this.auth.registerStaff(payload);
   }
 
   getOAuthProviders() {
-    return firstValueFrom(this.http.get<OAuthProvidersStatus>('/api/auth/oauth/providers'));
+    return this.auth.getOAuthProviders();
   }
 
-  oauthSandboxLogin(payload: {
-    provider: 'google' | 'github';
-    role: 'member' | 'staff';
-    email: string;
-    name: string;
-  }) {
-    return firstValueFrom(
-      this.http.post<{ token: string; user: AuthUser }>('/api/auth/oauth/sandbox', payload)
-    );
+  oauthSandboxLogin(payload: Parameters<AuthApiService['oauthSandboxLogin']>[0]) {
+    return this.auth.oauthSandboxLogin(payload);
   }
 
   me() {
-    return firstValueFrom(this.http.get<{ user: AuthUser }>('/api/auth/me'));
+    return this.auth.me();
   }
 
   kioskCheckIn(memberCode: string) {
-    return firstValueFrom(
-      this.http.post<CheckInResponse>('/api/kiosk/check-in', { memberCode })
-    );
+    return this.public.kioskCheckIn(memberCode);
   }
 
   // Staff / Admin
-  getDashboard() {
-    return firstValueFrom(this.http.get<DashboardData>('/api/dashboard'));
+  getDashboard(date?: string) {
+    return this.admin.getDashboard(date);
   }
 
   getPlans() {
-    return firstValueFrom(this.http.get<{ plans: Plan[] }>('/api/plans'));
+    return this.admin.getPlans();
   }
 
   createPlan(payload: { name: string; duration_days: number; price: number; description?: string }) {
-    return firstValueFrom(this.http.post<{ plan: Plan }>('/api/plans', payload));
+    return this.admin.createPlan(payload);
   }
 
   updatePlan(id: number, payload: Omit<Partial<Plan>, 'is_active'> & { is_active?: boolean }) {
-    return firstValueFrom(this.http.put<{ plan: Plan }>(`/api/plans/${id}`, payload));
+    return this.admin.updatePlan(id, payload);
   }
 
   getMembers(params?: { search?: string; status?: string }) {
-    const qs = new URLSearchParams();
-    if (params?.search) qs.set('search', params.search);
-    if (params?.status) qs.set('status', params.status);
-    const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return firstValueFrom(this.http.get<{ members: Member[] }>(`/api/members${suffix}`));
+    return this.admin.getMembers(params);
   }
 
   getMemberDetail(id: number) {
-    return firstValueFrom(
-      this.http.get<{
-        member: Member;
-        attendanceHistory: AttendanceRecord[];
-        payments: Array<{
-          id: number;
-          amount: number;
-          payment_method: string;
-          period_start: string;
-          period_end: string;
-          paid_at: string;
-          plan_name: string | null;
-          notes: string;
-        }>;
-        whatsappLogs: WhatsAppLog[];
-      }>(`/api/members/${id}`)
-    );
+    return this.admin.getMemberDetail(id);
   }
 
-  createMember(payload: {
-    full_name: string;
-    phone: string;
-    email?: string;
-    goal?: string;
-    plan_id: number;
-    payment_method?: string;
-    whatsapp_opt_in?: boolean;
-    send_welcome_whatsapp?: boolean;
-  }) {
-    return firstValueFrom(this.http.post<{ member: Member }>('/api/members', payload));
+  createMember(payload: Parameters<AdminApiService['createMember']>[0]) {
+    return this.admin.createMember(payload);
   }
 
-  renewMember(id: number, payload: { plan_id?: number; payment_method?: string; amount?: number; notes?: string }) {
-    return firstValueFrom(
-      this.http.post<{ member: Member; newStart: string; newEnd: string; amount: number }>(
-        `/api/members/${id}/renew`,
-        payload
-      )
-    );
+  updateMember(id: number, payload: UpdateMemberPayload) {
+    return this.admin.updateMember(id, payload);
+  }
+
+  renewMember(id: number, payload: Parameters<AdminApiService['renewMember']>[1]) {
+    return this.admin.renewMember(id, payload);
   }
 
   deleteMember(id: number) {
-    return firstValueFrom(this.http.delete<{ deleted: boolean }>(`/api/members/${id}`));
+    return this.admin.deleteMember(id);
   }
 
   getAttendance(date?: string) {
-    return firstValueFrom(
-      this.http.get<{ date: string; records: AttendanceRecord[]; members: Member[] }>(
-        date ? `/api/attendance?date=${encodeURIComponent(date)}` : '/api/attendance'
-      )
-    );
+    return this.admin.getAttendance(date);
   }
 
-  checkIn(memberId: number, source: 'mobile' | 'kiosk' | 'qr' | 'dashboard' = 'mobile') {
-    return firstValueFrom(
-      this.http.post<CheckInResponse>('/api/attendance/check-in', { memberId, source })
-    );
+  checkIn(memberId: number, source: 'mobile' | 'kiosk' | 'qr' | 'dashboard' = 'mobile', dateStr?: string) {
+    return this.admin.checkIn(memberId, source, dateStr);
   }
 
-  checkOut(memberId: number) {
-    return firstValueFrom(
-      this.http.post<{ checkedOut: boolean }>('/api/attendance/check-out', { memberId })
-    );
+  checkOut(memberId: number, dateStr?: string) {
+    return this.admin.checkOut(memberId, dateStr);
   }
 
   getMotivationTemplates() {
-    return firstValueFrom(this.http.get<{ templates: MotivationTemplate[] }>('/api/motivation'));
+    return this.admin.getMotivationTemplates();
   }
 
   createMotivationTemplate(payload: {
@@ -234,45 +128,31 @@ export class ApiService {
     category: MotivationTemplate['category'];
     message_template: string;
   }) {
-    return firstValueFrom(this.http.post<{ template: MotivationTemplate }>('/api/motivation', payload));
+    return this.admin.createMotivationTemplate(payload);
   }
 
   updateMotivationTemplate(id: number, payload: Record<string, unknown>) {
-    return firstValueFrom(
-      this.http.put<{ template: MotivationTemplate }>(`/api/motivation/${id}`, payload)
-    );
+    return this.admin.updateMotivationTemplate(id, payload);
   }
 
   deleteMotivationTemplate(id: number) {
-    return firstValueFrom(this.http.delete<{ deleted: boolean }>(`/api/motivation/${id}`));
+    return this.admin.deleteMotivationTemplate(id);
   }
 
   sendDailyGreetingsNow(force = false) {
-    return firstValueFrom(
-      this.http.post<{ summary: { totalEligible: number; sent: number; skippedDuplicate: number; failed: number } }>(
-        '/api/automation/send-greetings',
-        { force }
-      )
-    );
+    return this.admin.sendDailyGreetingsNow(force);
   }
 
-  getRenewalAlerts() {
-    return firstValueFrom(
-      this.http.get<{ candidates: RenewalCandidate[] }>('/api/automation/renewal-alerts')
-    );
+  getRenewalAlerts(date?: string) {
+    return this.admin.getRenewalAlerts(date);
   }
 
   sendRenewalAlerts(payload?: { memberId?: number; force?: boolean }) {
-    return firstValueFrom(
-      this.http.post<{
-        summary?: { totalEligible: number; sent: number; skippedDuplicate: number; failed: number };
-        result?: { sent: boolean; skippedDuplicate: boolean; status: string };
-      }>('/api/automation/send-renewal-alerts', payload ?? {})
-    );
+    return this.admin.sendRenewalAlerts(payload);
   }
 
   getAnnouncements() {
-    return firstValueFrom(this.http.get<{ announcements: Announcement[] }>('/api/announcements'));
+    return this.admin.getAnnouncements();
   }
 
   createAnnouncement(payload: {
@@ -283,135 +163,115 @@ export class ApiService {
     mode: 'now' | 'schedule' | 'draft';
     scheduled_at?: string | null;
   }) {
-    return firstValueFrom(this.http.post<{ announcement: Announcement }>('/api/announcements', payload));
+    return this.admin.createAnnouncement(payload);
   }
 
   sendAnnouncementNow(id: number) {
-    return firstValueFrom(
-      this.http.post<{ announcement: Announcement }>(`/api/announcements/${id}/send`, {})
-    );
+    return this.admin.sendAnnouncementNow(id);
   }
 
   deleteAnnouncement(id: number) {
-    return firstValueFrom(this.http.delete<{ deleted: boolean }>(`/api/announcements/${id}`));
+    return this.admin.deleteAnnouncement(id);
   }
 
-  getWhatsAppLogs(type = 'all') {
-    return firstValueFrom(
-      this.http.get<{ logs: WhatsAppLog[] }>(`/api/whatsapp/logs?type=${encodeURIComponent(type)}`)
-    );
+  getWhatsAppLogs(type = 'all', limit = 100) {
+    return this.admin.getWhatsAppLogs(type, limit);
   }
 
   sendCustomWhatsApp(memberId: number, message: string) {
-    return firstValueFrom(
-      this.http.post<{ result: { sent: boolean; status: string } }>('/api/whatsapp/send-custom', {
-        memberId,
-        message,
-      })
-    );
+    return this.admin.sendCustomWhatsApp(memberId, message);
   }
 
   getSettings() {
-    return firstValueFrom(this.http.get<{ settings: GymSettings }>('/api/settings'));
+    return this.admin.getSettings();
   }
 
   updateSettings(payload: Partial<GymSettings>) {
-    return firstValueFrom(this.http.put<{ settings: GymSettings }>('/api/settings', payload));
+    return this.admin.updateSettings(payload);
   }
 
   getAdminQueries() {
-    return firstValueFrom(this.http.get<{ queries: MemberQuery[] }>('/api/admin/queries'));
+    return this.admin.getAdminQueries();
   }
 
   replyAdminQuery(
     id: number,
     payload: { reply: string; status: 'replied' | 'resolved'; notify_whatsapp?: boolean }
   ) {
-    return firstValueFrom(
-      this.http.post<{ query: MemberQuery }>(`/api/admin/queries/${id}/reply`, payload)
-    );
+    return this.admin.replyAdminQuery(id, payload);
+  }
+
+  getAdminCommunity() {
+    return this.admin.getAdminCommunity();
+  }
+
+  postAdminCommunity(payload: { category?: string; message: string }) {
+    return this.admin.postAdminCommunity(payload);
+  }
+
+  deleteAdminCommunity(id: number) {
+    return this.admin.deleteAdminCommunity(id);
   }
 
   // Member Portal
   getMemberOverview() {
-    return firstValueFrom(this.http.get<MemberOverview>('/api/member/overview'));
+    return this.memberPortal.getOverview();
   }
 
   memberCheckIn() {
-    return firstValueFrom(this.http.post<CheckInResponse>('/api/member/check-in', {}));
+    return this.memberPortal.checkIn();
   }
 
   memberCheckOut() {
-    return firstValueFrom(this.http.post<{ checkedOut: boolean }>('/api/member/check-out', {}));
+    return this.memberPortal.checkOut();
   }
 
   getMemberAttendance() {
-    return firstValueFrom(this.http.get<MemberAttendanceStats>('/api/member/attendance'));
+    return this.memberPortal.getAttendance();
   }
 
   getMemberPlans() {
-    return firstValueFrom(this.http.get<MemberPlansData>('/api/member/plans'));
+    return this.memberPortal.getPlans();
   }
 
   toggleWorkoutItem(itemId: number) {
-    return firstValueFrom(
-      this.http.post<{ completed: boolean }>(`/api/member/workout-items/${itemId}/toggle`, {})
-    );
+    return this.memberPortal.toggleWorkoutItem(itemId);
   }
 
   toggleMealItem(itemId: number) {
-    return firstValueFrom(
-      this.http.post<{ completed: boolean }>(`/api/member/meal-items/${itemId}/toggle`, {})
-    );
+    return this.memberPortal.toggleMealItem(itemId);
   }
 
-  updateWeeklyGoal(payload: {
-    weekly_workout_target?: number;
-    weekly_goal_note?: string;
-    current_weight_kg?: number | null;
-    target_weight_kg?: number | null;
-  }) {
-    return firstValueFrom(
-      this.http.put<{ weeklyGoal: MemberOverview['weeklyGoal'] }>('/api/member/weekly-goal', payload)
-    );
+  updateWeeklyGoal(payload: Parameters<MemberPortalApiService['updateWeeklyGoal']>[0]) {
+    return this.memberPortal.updateWeeklyGoal(payload);
   }
 
   getMemberProgress() {
-    return firstValueFrom(this.http.get<{ logs: ProgressLog[] }>('/api/member/progress'));
+    return this.memberPortal.getProgress();
   }
 
-  logMemberProgress(payload: {
-    weight_kg?: number | null;
-    water_liters?: number | null;
-    notes?: string;
-  }) {
-    return firstValueFrom(this.http.post<{ log: ProgressLog }>('/api/member/progress', payload));
+  logMemberProgress(payload: Parameters<MemberPortalApiService['logProgress']>[0]) {
+    return this.memberPortal.logProgress(payload);
   }
 
   updateMemberPin(currentPin: string, newPin: string) {
-    return firstValueFrom(
-      this.http.post<{ updated: boolean }>('/api/member/pin', { currentPin, newPin })
-    );
+    return this.memberPortal.updatePin(currentPin, newPin);
   }
 
   getCommunityMessages() {
-    return firstValueFrom(this.http.get<{ messages: CommunityMessage[] }>('/api/member/community'));
+    return this.memberPortal.getCommunityMessages();
   }
 
   postCommunityMessage(payload: { category: CommunityMessage['category']; message: string }) {
-    return firstValueFrom(
-      this.http.post<{ message: CommunityMessage }>('/api/member/community', payload)
-    );
+    return this.memberPortal.postCommunityMessage(payload);
   }
 
   toggleCommunityLike(id: number) {
-    return firstValueFrom(
-      this.http.post<{ liked: boolean }>(`/api/member/community/${id}/like`, {})
-    );
+    return this.memberPortal.toggleCommunityLike(id);
   }
 
   getMemberQueries() {
-    return firstValueFrom(this.http.get<{ queries: MemberQuery[] }>('/api/member/queries'));
+    return this.memberPortal.getQueries();
   }
 
   createMemberQuery(payload: {
@@ -419,6 +279,6 @@ export class ApiService {
     category: MemberQuery['category'];
     message: string;
   }) {
-    return firstValueFrom(this.http.post<{ query: MemberQuery }>('/api/member/queries', payload));
+    return this.memberPortal.createQuery(payload);
   }
 }

@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   AlertCircle,
   CalendarClock,
@@ -14,7 +15,8 @@ import {
   Users,
   LucideAngularModule,
 } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { AdminApiService } from '../../services/admin-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { DashboardData, RenewalCandidate } from '../../models/gym.models';
 import { StatusBadgeComponent } from '../../components/status-badge.component';
 
@@ -58,7 +60,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
               </button>
               <button
                 type="button"
-                (click)="navigate.emit('attendance')"
+                (click)="goTo('attendance')"
                 class="inline-flex items-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer"
               >
                 <lucide-icon [img]="UserCheckIcon" class="w-4 h-4 text-emerald-400"></lucide-icon>
@@ -125,7 +127,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                   Members ending within {{ d.settings.renewal_alert_days_before }} days get automatic WhatsApp alerts
                 </p>
               </div>
-              <button type="button" (click)="navigate.emit('automation')" class="text-xs font-semibold text-emerald-400 cursor-pointer">
+              <button type="button" (click)="goTo('automation')" class="text-xs font-semibold text-emerald-400 cursor-pointer">
                 Manage All →
               </button>
             </div>
@@ -204,7 +206,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                   <lucide-icon [img]="MegaphoneIcon" class="w-4 h-4 text-purple-400"></lucide-icon>
                   Scheduled Broadcasts
                 </h2>
-                <button type="button" (click)="navigate.emit('automation')" class="text-xs font-semibold text-emerald-400 cursor-pointer">
+                <button type="button" (click)="goTo('automation')" class="text-xs font-semibold text-emerald-400 cursor-pointer">
                   New +
                 </button>
               </div>
@@ -254,9 +256,9 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
   `,
 })
 export class DashboardPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly navigate = output<'dashboard' | 'attendance' | 'members' | 'automation' | 'settings'>();
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly adminApi = inject(AdminApiService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly SparklesIcon = Sparkles;
   readonly SendIcon = Send;
@@ -275,15 +277,19 @@ export class DashboardPageComponent implements OnInit {
   readonly loading = signal(true);
   readonly busyAction = signal<string | null>(null);
 
+  goTo(tab: 'dashboard' | 'attendance' | 'members' | 'automation' | 'settings') {
+    void this.router.navigate(['/staff', tab]);
+  }
+
   ngOnInit() {
     void this.load();
   }
 
   async load() {
     try {
-      this.data.set(await this.api.getDashboard());
+      this.data.set(await this.adminApi.getDashboard());
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load dashboard', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load dashboard', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -299,11 +305,11 @@ export class DashboardPageComponent implements OnInit {
   async sendGreetings() {
     this.busyAction.set('greetings');
     try {
-      const { summary } = await this.api.sendDailyGreetingsNow(false);
-      this.toast.emit({ message: `Daily greetings: ${summary.sent} sent, ${summary.skippedDuplicate} already sent today` });
+      const { summary } = await this.adminApi.sendDailyGreetingsNow(false);
+      this.toast.show({ message: `Daily greetings: ${summary.sent} sent, ${summary.skippedDuplicate} already sent today` });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to send greetings', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to send greetings', type: 'error' });
     } finally {
       this.busyAction.set(null);
     }
@@ -312,15 +318,15 @@ export class DashboardPageComponent implements OnInit {
   async sendRenewalAlert(candidate: RenewalCandidate) {
     this.busyAction.set(`alert-${candidate.id}`);
     try {
-      const res = await this.api.sendRenewalAlerts({ memberId: candidate.id });
-      this.toast.emit({
+      const res = await this.adminApi.sendRenewalAlerts({ memberId: candidate.id });
+      this.toast.show({
         message: res.result?.skippedDuplicate
           ? `Renewal alert already sent today to ${candidate.full_name}`
           : `WhatsApp renewal alert sent to ${candidate.full_name}`,
       });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to send alert', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to send alert', type: 'error' });
     } finally {
       this.busyAction.set(null);
     }
@@ -329,11 +335,11 @@ export class DashboardPageComponent implements OnInit {
   async quickRenew(candidate: RenewalCandidate) {
     this.busyAction.set(`renew-${candidate.id}`);
     try {
-      const res = await this.api.renewMember(candidate.id, {});
-      this.toast.emit({ message: `${candidate.full_name} renewed until ${res.newEnd} & WhatsApp confirmation sent!` });
+      const res = await this.adminApi.renewMember(candidate.id, {});
+      this.toast.show({ message: `${candidate.full_name} renewed until ${res.newEnd} & WhatsApp confirmation sent!` });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Renewal failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Renewal failed', type: 'error' });
     } finally {
       this.busyAction.set(null);
     }

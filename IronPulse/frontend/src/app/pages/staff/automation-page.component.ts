@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   BellRing,
@@ -13,7 +13,8 @@ import {
   Trash2,
   LucideAngularModule,
 } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { AdminApiService } from '../../services/admin-api.service';
+import { ToastService } from '../../services/toast.service';
 import type {
   Announcement,
   MemberQuery,
@@ -318,8 +319,8 @@ type SubTab = 'renewals' | 'queries' | 'motivation' | 'announcements' | 'logs';
   `,
 })
 export class AutomationPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly adminApi = inject(AdminApiService);
+  private readonly toast = inject(ToastService);
 
   readonly BellRingIcon = BellRing;
   readonly HelpCircleIcon = HelpCircle;
@@ -377,11 +378,11 @@ export class AutomationPageComponent implements OnInit {
   async loadAll() {
     try {
       const [rRes, qRes, tRes, aRes, lRes] = await Promise.all([
-        this.api.getRenewalAlerts(),
-        this.api.getAdminQueries(),
-        this.api.getMotivationTemplates(),
-        this.api.getAnnouncements(),
-        this.api.getWhatsAppLogs(this.logFilter()),
+        this.adminApi.getRenewalAlerts(),
+        this.adminApi.getAdminQueries(),
+        this.adminApi.getMotivationTemplates(),
+        this.adminApi.getAnnouncements(),
+        this.adminApi.getWhatsAppLogs(this.logFilter()),
       ]);
       this.candidates.set(rRes.candidates);
       this.queries.set(qRes.queries);
@@ -389,7 +390,7 @@ export class AutomationPageComponent implements OnInit {
       this.announcements.set(aRes.announcements);
       this.logs.set(lRes.logs);
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load automation', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load automation', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -403,13 +404,13 @@ export class AutomationPageComponent implements OnInit {
   async blastRenewalAlerts() {
     this.busy.set('blast-renewals');
     try {
-      const res = await this.api.sendRenewalAlerts({ force: false });
+      const res = await this.adminApi.sendRenewalAlerts({ force: false });
       if (res.summary) {
-        this.toast.emit({ message: `Renewal alerts: ${res.summary.sent} sent, ${res.summary.skippedDuplicate} already sent` });
+        this.toast.show({ message: `Renewal alerts: ${res.summary.sent} sent, ${res.summary.skippedDuplicate} already sent` });
       }
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
@@ -418,13 +419,13 @@ export class AutomationPageComponent implements OnInit {
   async sendSingleRenewalAlert(memberId: number, name: string) {
     this.busy.set(`alert-${memberId}`);
     try {
-      const res = await this.api.sendRenewalAlerts({ memberId });
-      this.toast.emit({
+      const res = await this.adminApi.sendRenewalAlerts({ memberId });
+      this.toast.show({
         message: res.result?.skippedDuplicate ? `Already sent to ${name} today` : `Sent WhatsApp renewal alert to ${name}`,
       });
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
@@ -435,12 +436,12 @@ export class AutomationPageComponent implements OnInit {
     if (!reply) return;
     this.busy.set(`reply-${q.id}`);
     try {
-      await this.api.replyAdminQuery(q.id, { reply, status: 'replied', notify_whatsapp: true });
-      this.toast.emit({ message: `Reply sent to ${q.full_name || 'member'}!` });
+      await this.adminApi.replyAdminQuery(q.id, { reply, status: 'replied', notify_whatsapp: true });
+      this.toast.show({ message: `Reply sent to ${q.full_name || 'member'}!` });
       this.replyDrafts[q.id] = '';
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Reply failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Reply failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
@@ -449,11 +450,11 @@ export class AutomationPageComponent implements OnInit {
   async blastGreetings() {
     this.busy.set('blast-greetings');
     try {
-      const { summary } = await this.api.sendDailyGreetingsNow(false);
-      this.toast.emit({ message: `Daily greetings: ${summary.sent} sent, ${summary.skippedDuplicate} already sent today` });
+      const { summary } = await this.adminApi.sendDailyGreetingsNow(false);
+      this.toast.show({ message: `Daily greetings: ${summary.sent} sent, ${summary.skippedDuplicate} already sent today` });
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
@@ -462,33 +463,33 @@ export class AutomationPageComponent implements OnInit {
   async createTemplate() {
     this.busy.set('create-tpl');
     try {
-      await this.api.createMotivationTemplate({ title: this.tplTitle, category: this.tplCategory, message_template: this.tplBody });
-      this.toast.emit({ message: 'Motivation template added!' });
+      await this.adminApi.createMotivationTemplate({ title: this.tplTitle, category: this.tplCategory, message_template: this.tplBody });
+      this.toast.show({ message: 'Motivation template added!' });
       this.tplTitle = '';
       this.tplBody = '';
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
   }
 
   async toggleTemplate(tpl: MotivationTemplate) {
-    await this.api.updateMotivationTemplate(tpl.id, { is_active: tpl.is_active !== 1 });
+    await this.adminApi.updateMotivationTemplate(tpl.id, { is_active: tpl.is_active !== 1 });
     await this.loadAll();
   }
 
   async deleteTemplate(id: number) {
-    await this.api.deleteMotivationTemplate(id);
-    this.toast.emit({ message: 'Template deleted' });
+    await this.adminApi.deleteMotivationTemplate(id);
+    this.toast.show({ message: 'Template deleted' });
     await this.loadAll();
   }
 
   async createAnnouncement() {
     this.busy.set('create-ann');
     try {
-      await this.api.createAnnouncement({
+      await this.adminApi.createAnnouncement({
         title: this.annTitle,
         message: this.annMessage,
         audience: this.annAudience,
@@ -496,27 +497,27 @@ export class AutomationPageComponent implements OnInit {
         mode: this.annMode,
         scheduled_at: this.annMode === 'schedule' ? this.annScheduledAt : null,
       });
-      this.toast.emit({ message: this.annMode === 'now' ? 'Announcement sent!' : 'Saved!' });
+      this.toast.show({ message: this.annMode === 'now' ? 'Announcement sent!' : 'Saved!' });
       this.annTitle = '';
       this.annMessage = '';
       this.annScheduledAt = '';
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
   }
 
   async sendAnnouncementNow(id: number) {
-    await this.api.sendAnnouncementNow(id);
-    this.toast.emit({ message: 'Announcement broadcast completed!' });
+    await this.adminApi.sendAnnouncementNow(id);
+    this.toast.show({ message: 'Announcement broadcast completed!' });
     await this.loadAll();
   }
 
   async deleteAnnouncement(id: number) {
-    await this.api.deleteAnnouncement(id);
-    this.toast.emit({ message: 'Announcement removed' });
+    await this.adminApi.deleteAnnouncement(id);
+    this.toast.show({ message: 'Announcement removed' });
     await this.loadAll();
   }
 }

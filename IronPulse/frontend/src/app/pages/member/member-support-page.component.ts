@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CheckCircle2, CreditCard, HelpCircle, KeyRound, MessageSquare, Send, LucideAngularModule } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { MemberPortalApiService } from '../../services/member-portal-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { MemberOverview, MemberQuery } from '../../models/gym.models';
 
 @Component({
@@ -160,8 +161,8 @@ import type { MemberOverview, MemberQuery } from '../../models/gym.models';
   `,
 })
 export class MemberSupportPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly memberApi = inject(MemberPortalApiService);
+  private readonly toast = inject(ToastService);
 
   readonly HelpCircleIcon = HelpCircle;
   readonly SendIcon = Send;
@@ -189,13 +190,13 @@ export class MemberSupportPageComponent implements OnInit {
   async load() {
     try {
       const [qRes, oRes] = await Promise.all([
-        this.api.getMemberQueries(),
-        this.api.getMemberOverview(),
+        this.memberApi.getQueries(),
+        this.memberApi.getOverview(),
       ]);
       this.queries.set(qRes.queries);
       this.overview.set(oRes);
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load support', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load support', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -204,13 +205,13 @@ export class MemberSupportPageComponent implements OnInit {
   async submitQuery() {
     this.submitting.set(true);
     try {
-      await this.api.createMemberQuery({ subject: this.subject, category: this.category, message: this.message });
-      this.toast.emit({ message: 'Query sent to gym admin & coach!' });
+      await this.memberApi.createQuery({ subject: this.subject, category: this.category, message: this.message });
+      this.toast.show({ message: 'Query sent to gym admin & coach!' });
       this.subject = '';
       this.message = '';
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to send query', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to send query', type: 'error' });
     } finally {
       this.submitting.set(false);
     }
@@ -219,12 +220,12 @@ export class MemberSupportPageComponent implements OnInit {
   async changePin() {
     this.updatingPin.set(true);
     try {
-      await this.api.updateMemberPin(this.currentPin, this.newPin);
-      this.toast.emit({ message: 'Login PIN updated successfully!' });
+      await this.memberApi.updatePin(this.currentPin, this.newPin);
+      this.toast.show({ message: 'Login PIN updated successfully!' });
       this.currentPin = '';
       this.newPin = '';
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to update PIN', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to update PIN', type: 'error' });
     } finally {
       this.updatingPin.set(false);
     }

@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageSquare, Plus, RefreshCw, Search, Send, Trash2, UserPlus, X, LucideAngularModule } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { MessageSquare, Pencil, Plus, RefreshCw, Search, Send, Trash2, UserPlus, X, LucideAngularModule } from 'lucide-angular';
+import { AdminApiService } from '../../services/admin-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { AttendanceRecord, Member, Plan, WhatsAppLog } from '../../models/gym.models';
 import { StatusBadgeComponent } from '../../components/status-badge.component';
 
@@ -166,6 +167,9 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                 </p>
               </div>
               <div class="flex items-center gap-1">
+                <button type="button" (click)="toggleEdit()" class="p-2 rounded-lg text-sky-400 hover:bg-sky-500/10" title="Edit member" aria-label="Edit member">
+                  <lucide-icon [img]="PencilIcon" class="w-4 h-4"></lucide-icon>
+                </button>
                 <button type="button" (click)="deleteMember(dt.member.id, dt.member.full_name)" class="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10" title="Delete member" aria-label="Delete member">
                   <lucide-icon [img]="Trash2Icon" class="w-4 h-4"></lucide-icon>
                 </button>
@@ -174,6 +178,39 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                 </button>
               </div>
             </div>
+
+            @if (editOpen()) {
+              <form (ngSubmit)="saveMemberEdit()" class="rounded-xl bg-slate-950 border border-sky-500/30 p-4 space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                  <lucide-icon [img]="PencilIcon" class="w-3.5 h-3.5"></lucide-icon>
+                  Edit Member Profile
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input required [(ngModel)]="editName" name="editName" placeholder="Full Name" class="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white" />
+                  <input required [(ngModel)]="editPhone" name="editPhone" placeholder="Phone" class="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white" />
+                  <input [(ngModel)]="editEmail" name="editEmail" type="email" placeholder="Email" class="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white" />
+                  <input [(ngModel)]="editGoal" name="editGoal" placeholder="Fitness Goal" class="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white" />
+                  <select [(ngModel)]="editStatus" name="editStatus" class="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white">
+                    <option value="active">Active</option>
+                    <option value="paused">Paused</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                  <label class="flex items-center gap-2 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-slate-300 cursor-pointer">
+                    <input type="checkbox" [(ngModel)]="editOptIn" name="editOptIn" class="accent-emerald-500" />
+                    WhatsApp Opt-In
+                  </label>
+                </div>
+                <textarea rows="2" [(ngModel)]="editNotes" name="editNotes" placeholder="Coach notes..." class="w-full rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white"></textarea>
+                <div class="flex justify-end gap-2">
+                  <button type="button" (click)="editOpen.set(false)" class="rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-3.5 py-2 text-xs cursor-pointer">
+                    Cancel
+                  </button>
+                  <button type="submit" [disabled]="busyDetail()" class="rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold px-4 py-2 text-xs cursor-pointer">
+                    {{ busyDetail() ? 'Saving...' : 'Save Changes' }}
+                  </button>
+                </div>
+              </form>
+            }
 
             <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
@@ -249,8 +286,8 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
   `,
 })
 export class MembersPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly adminApi = inject(AdminApiService);
+  private readonly toast = inject(ToastService);
 
   readonly UserPlusIcon = UserPlus;
   readonly SearchIcon = Search;
@@ -260,6 +297,7 @@ export class MembersPageComponent implements OnInit {
   readonly RefreshCwIcon = RefreshCw;
   readonly MessageSquareIcon = MessageSquare;
   readonly SendIcon = Send;
+  readonly PencilIcon = Pencil;
 
   readonly statusFilters = [
     { id: 'all', label: 'All' },
@@ -274,6 +312,7 @@ export class MembersPageComponent implements OnInit {
   readonly statusFilter = signal('all');
   readonly loading = signal(true);
   readonly addOpen = signal(false);
+  readonly editOpen = signal(false);
   readonly creating = signal(false);
   readonly busyDetail = signal(false);
   readonly detail = signal<{
@@ -291,6 +330,13 @@ export class MembersPageComponent implements OnInit {
   newPaymentMethod = 'upi';
   renewPlanId = 1;
   customMsg = '';
+  editName = '';
+  editPhone = '';
+  editEmail = '';
+  editGoal = '';
+  editStatus = 'active';
+  editOptIn = true;
+  editNotes = '';
 
   ngOnInit() {
     void this.loadAll();
@@ -299,8 +345,8 @@ export class MembersPageComponent implements OnInit {
   async loadAll() {
     try {
       const [mRes, pRes] = await Promise.all([
-        this.api.getMembers({ search: this.search(), status: this.statusFilter() }),
-        this.api.getPlans(),
+        this.adminApi.getMembers({ search: this.search(), status: this.statusFilter() }),
+        this.adminApi.getPlans(),
       ]);
       this.members.set(mRes.members);
       this.plans.set(pRes.plans);
@@ -308,7 +354,7 @@ export class MembersPageComponent implements OnInit {
         this.newPlanId = pRes.plans[0].id;
       }
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load members', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load members', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -326,18 +372,55 @@ export class MembersPageComponent implements OnInit {
 
   async openDetail(id: number) {
     try {
-      const res = await this.api.getMemberDetail(id);
+      const res = await this.adminApi.getMemberDetail(id);
       this.detail.set(res);
+      this.editOpen.set(false);
       this.renewPlanId = res.member.plan_id ?? this.plans()[0]?.id ?? 1;
+      this.editName = res.member.full_name;
+      this.editPhone = res.member.phone;
+      this.editEmail = res.member.email;
+      this.editGoal = res.member.goal;
+      this.editStatus = res.member.status || 'active';
+      this.editOptIn = res.member.whatsapp_opt_in === 1;
+      this.editNotes = res.member.notes || '';
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load member', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load member', type: 'error' });
+    }
+  }
+
+  toggleEdit() {
+    this.editOpen.update((v) => !v);
+  }
+
+  async saveMemberEdit() {
+    const dt = this.detail();
+    if (!dt) return;
+    this.busyDetail.set(true);
+    try {
+      await this.adminApi.updateMember(dt.member.id, {
+        full_name: this.editName,
+        phone: this.editPhone,
+        email: this.editEmail,
+        goal: this.editGoal,
+        status: this.editStatus,
+        whatsapp_opt_in: this.editOptIn,
+        notes: this.editNotes,
+      });
+      this.toast.show({ message: `Updated ${this.editName}` });
+      this.editOpen.set(false);
+      await this.openDetail(dt.member.id);
+      await this.loadAll();
+    } catch (err) {
+      this.toast.show({ message: err instanceof Error ? err.message : 'Update failed', type: 'error' });
+    } finally {
+      this.busyDetail.set(false);
     }
   }
 
   async createMember() {
     this.creating.set(true);
     try {
-      const res = await this.api.createMember({
+      const res = await this.adminApi.createMember({
         full_name: this.newName,
         phone: this.newPhone,
         email: this.newEmail,
@@ -347,14 +430,14 @@ export class MembersPageComponent implements OnInit {
         whatsapp_opt_in: true,
         send_welcome_whatsapp: true,
       });
-      this.toast.emit({ message: `Added ${res.member.full_name} (${res.member.member_code}) + welcome WhatsApp sent!` });
+      this.toast.show({ message: `Added ${res.member.full_name} (${res.member.member_code}) + welcome WhatsApp sent!` });
       this.addOpen.set(false);
       this.newName = '';
       this.newPhone = '';
       this.newEmail = '';
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to create member', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to create member', type: 'error' });
     } finally {
       this.creating.set(false);
     }
@@ -365,12 +448,12 @@ export class MembersPageComponent implements OnInit {
     if (!dt) return;
     this.busyDetail.set(true);
     try {
-      const res = await this.api.renewMember(dt.member.id, { plan_id: this.renewPlanId });
-      this.toast.emit({ message: `Renewed ${res.member.full_name} until ${res.newEnd}` });
+      const res = await this.adminApi.renewMember(dt.member.id, { plan_id: this.renewPlanId });
+      this.toast.show({ message: `Renewed ${res.member.full_name} until ${res.newEnd}` });
       await this.openDetail(dt.member.id);
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Renewal failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Renewal failed', type: 'error' });
     } finally {
       this.busyDetail.set(false);
     }
@@ -381,12 +464,12 @@ export class MembersPageComponent implements OnInit {
     if (!dt || !this.customMsg.trim()) return;
     this.busyDetail.set(true);
     try {
-      await this.api.sendCustomWhatsApp(dt.member.id, this.customMsg);
-      this.toast.emit({ message: `WhatsApp sent to ${dt.member.full_name}` });
+      await this.adminApi.sendCustomWhatsApp(dt.member.id, this.customMsg);
+      this.toast.show({ message: `WhatsApp sent to ${dt.member.full_name}` });
       this.customMsg = '';
       await this.openDetail(dt.member.id);
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to send WhatsApp', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to send WhatsApp', type: 'error' });
     } finally {
       this.busyDetail.set(false);
     }
@@ -395,12 +478,12 @@ export class MembersPageComponent implements OnInit {
   async deleteMember(id: number, name: string) {
     if (!confirm(`Delete member ${name}? This removes their attendance and payment history.`)) return;
     try {
-      await this.api.deleteMember(id);
-      this.toast.emit({ message: `Removed ${name}` });
+      await this.adminApi.deleteMember(id);
+      this.toast.show({ message: `Removed ${name}` });
       this.detail.set(null);
       await this.loadAll();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Delete failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Delete failed', type: 'error' });
     }
   }
 }

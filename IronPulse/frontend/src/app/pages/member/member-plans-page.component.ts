@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CheckCircle2, Circle, Dumbbell, Flame, Timer, Utensils, LucideAngularModule } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { MemberPortalApiService } from '../../services/member-portal-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { MemberPlansData } from '../../models/gym.models';
 
 @Component({
@@ -152,8 +153,8 @@ import type { MemberPlansData } from '../../models/gym.models';
   `,
 })
 export class MemberPlansPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly memberApi = inject(MemberPortalApiService);
+  private readonly toast = inject(ToastService);
 
   readonly DumbbellIcon = Dumbbell;
   readonly UtensilsIcon = Utensils;
@@ -172,9 +173,9 @@ export class MemberPlansPageComponent implements OnInit {
 
   async load() {
     try {
-      this.data.set(await this.api.getMemberPlans());
+      this.data.set(await this.memberApi.getPlans());
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load plans', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load plans', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -190,28 +191,28 @@ export class MemberPlansPageComponent implements OnInit {
 
   async toggleWorkout(id: number) {
     try {
-      const res = await this.api.toggleWorkoutItem(id);
-      this.toast.emit({ message: res.completed ? 'Exercise marked complete!' : 'Exercise unchecked' });
+      const res = await this.memberApi.toggleWorkoutItem(id);
+      this.toast.show({ message: res.completed ? 'Exercise marked complete!' : 'Exercise unchecked' });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to update', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to update', type: 'error' });
     }
   }
 
   async markAllWorkouts() {
     const remaining = this.data()?.workoutItems.filter((w) => !w.completed_today) ?? [];
-    await Promise.all(remaining.map((w) => this.api.toggleWorkoutItem(w.id)));
-    this.toast.emit({ message: 'All exercises marked complete!' });
+    await Promise.all(remaining.map((w) => this.memberApi.toggleWorkoutItem(w.id)));
+    this.toast.show({ message: 'All exercises marked complete!' });
     await this.load();
   }
 
   async toggleMeal(id: number) {
     try {
-      const res = await this.api.toggleMealItem(id);
-      this.toast.emit({ message: res.completed ? 'Meal logged!' : 'Meal unchecked' });
+      const res = await this.memberApi.toggleMealItem(id);
+      this.toast.show({ message: res.completed ? 'Meal logged!' : 'Meal unchecked' });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to update', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to update', type: 'error' });
     }
   }
 }

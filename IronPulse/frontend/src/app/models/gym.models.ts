@@ -274,11 +274,32 @@ export interface CommunityMessage {
   author_name: string;
   author_role: string;
   author_badge: string;
-  category: 'motivation' | 'pr' | 'question' | 'general';
+  category: 'motivation' | 'pr' | 'question' | 'general' | 'milestone' | 'tip' | 'challenge';
   message: string;
   likes_count: number;
   liked_by_me: boolean;
   created_at: string;
+}
+
+export interface HealthStatus {
+  status: string;
+  backend: string;
+  database: string;
+  timestamp: string;
+}
+
+export interface UpdateMemberPayload {
+  full_name?: string;
+  phone?: string;
+  email?: string;
+  gender?: string;
+  goal?: string;
+  plan_id?: number;
+  subscription_start?: string;
+  subscription_end?: string;
+  status?: string;
+  whatsapp_opt_in?: boolean;
+  notes?: string;
 }
 
 export interface MemberQuery {

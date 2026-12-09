@@ -1,13 +1,15 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CheckCircle2, Plus, Save, Settings, Smartphone, Tag, LucideAngularModule } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { AdminApiService } from '../../services/admin-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { GymSettings, Plan } from '../../models/gym.models';
+import { SystemHealthCardComponent } from '../../components/system-health-card.component';
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule],
+  imports: [FormsModule, LucideAngularModule, SystemHealthCardComponent],
   template: `
     @if (loading() || !settings) {
       <div class="py-8 text-center text-sm text-slate-400">Loading settings...</div>
@@ -157,13 +159,15 @@ import type { GymSettings, Plan } from '../../models/gym.models';
             </form>
           </section>
         </div>
+
+        <app-system-health-card></app-system-health-card>
       </div>
     }
   `,
 })
 export class SettingsPageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly adminApi = inject(AdminApiService);
+  private readonly toast = inject(ToastService);
 
   readonly SmartphoneIcon = Smartphone;
   readonly SettingsIcon = Settings;
@@ -189,11 +193,11 @@ export class SettingsPageComponent implements OnInit {
 
   async load() {
     try {
-      const [sRes, pRes] = await Promise.all([this.api.getSettings(), this.api.getPlans()]);
+      const [sRes, pRes] = await Promise.all([this.adminApi.getSettings(), this.adminApi.getPlans()]);
       this.settings = sRes.settings;
       this.plans.set(pRes.plans);
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load settings', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load settings', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -203,11 +207,11 @@ export class SettingsPageComponent implements OnInit {
     if (!this.settings) return;
     this.saving.set(true);
     try {
-      const res = await this.api.updateSettings(this.settings);
+      const res = await this.adminApi.updateSettings(this.settings);
       this.settings = res.settings;
-      this.toast.emit({ message: 'Gym & automation settings saved!' });
+      this.toast.show({ message: 'Gym & automation settings saved!' });
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Save failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Save failed', type: 'error' });
     } finally {
       this.saving.set(false);
     }
@@ -216,25 +220,25 @@ export class SettingsPageComponent implements OnInit {
   async createPlan() {
     this.creatingPlan.set(true);
     try {
-      await this.api.createPlan({
+      await this.adminApi.createPlan({
         name: this.planName,
         duration_days: Number(this.planDays),
         price: Number(this.planPrice),
         description: this.planDesc,
       });
-      this.toast.emit({ message: 'Membership plan added!' });
+      this.toast.show({ message: 'Membership plan added!' });
       this.planName = '';
       this.planDesc = '';
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed', type: 'error' });
     } finally {
       this.creatingPlan.set(false);
     }
   }
 
   async togglePlan(plan: Plan) {
-    await this.api.updatePlan(plan.id, { is_active: plan.is_active !== 1 });
+    await this.adminApi.updatePlan(plan.id, { is_active: plan.is_active !== 1 });
     await this.load();
   }
 }

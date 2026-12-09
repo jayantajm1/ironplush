@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   AlertTriangle,
@@ -18,7 +19,8 @@ import {
   Utensils,
   LucideAngularModule,
 } from 'lucide-angular';
-import { ApiService } from '../../services/api.service';
+import { MemberPortalApiService } from '../../services/member-portal-api.service';
+import { ToastService } from '../../services/toast.service';
 import type { MemberOverview, ProgressLog } from '../../models/gym.models';
 import { StatusBadgeComponent } from '../../components/status-badge.component';
 
@@ -92,7 +94,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
               </div>
               <button
                 type="button"
-                (click)="navigate.emit('support')"
+                (click)="goTo('support')"
                 class="shrink-0 rounded-lg bg-amber-500 text-slate-950 font-bold px-2.5 py-1 text-[11px] cursor-pointer"
               >
                 Renew Help
@@ -108,7 +110,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
               <lucide-icon [img]="ClockIcon" class="w-4 h-4 text-sky-400"></lucide-icon>
               Today’s Gym Session
             </h2>
-            <button type="button" (click)="navigate.emit('attendance')" class="text-xs font-semibold text-emerald-400 cursor-pointer">
+            <button type="button" (click)="goTo('attendance')" class="text-xs font-semibold text-emerald-400 cursor-pointer">
               History →
             </button>
           </div>
@@ -166,7 +168,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
         <section class="grid grid-cols-2 gap-3">
           <button
             type="button"
-            (click)="navigate.emit('plans')"
+            (click)="goTo('plans')"
             class="rounded-2xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 p-4 text-left space-y-1.5 transition cursor-pointer"
           >
             <div class="flex items-center justify-between text-emerald-400">
@@ -183,7 +185,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
 
           <button
             type="button"
-            (click)="navigate.emit('plans')"
+            (click)="goTo('plans')"
             class="rounded-2xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 p-4 text-left space-y-1.5 transition cursor-pointer"
           >
             <div class="flex items-center justify-between text-amber-400">
@@ -373,10 +375,9 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
   `,
 })
 export class MemberHomePageComponent implements OnInit {
-  private readonly api = inject(ApiService);
-
-  readonly navigate = output<'home' | 'attendance' | 'plans' | 'community' | 'support'>();
-  readonly toast = output<{ message: string; type?: 'success' | 'error' }>();
+  private readonly memberApi = inject(MemberPortalApiService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly FlameIcon = Flame;
   readonly AlertTriangleIcon = AlertTriangle;
@@ -408,6 +409,10 @@ export class MemberHomePageComponent implements OnInit {
   logWater = '';
   logNotes = '';
 
+  goTo(tab: 'home' | 'attendance' | 'plans' | 'community' | 'support') {
+    void this.router.navigate(['/member', tab]);
+  }
+
   ngOnInit() {
     void this.load();
   }
@@ -415,8 +420,8 @@ export class MemberHomePageComponent implements OnInit {
   async load() {
     try {
       const [ov, pr] = await Promise.all([
-        this.api.getMemberOverview(),
-        this.api.getMemberProgress(),
+        this.memberApi.getOverview(),
+        this.memberApi.getProgress(),
       ]);
       this.data.set(ov);
       this.progressLogs.set(pr.logs);
@@ -425,7 +430,7 @@ export class MemberHomePageComponent implements OnInit {
       this.currentWeight = ov.weeklyGoal.currentWeightKg !== null ? String(ov.weeklyGoal.currentWeightKg) : '';
       this.targetWeight = ov.weeklyGoal.targetWeightKg !== null ? String(ov.weeklyGoal.targetWeightKg) : '';
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to load dashboard', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to load dashboard', type: 'error' });
     } finally {
       this.loading.set(false);
     }
@@ -448,11 +453,11 @@ export class MemberHomePageComponent implements OnInit {
   async checkIn() {
     this.busy.set('checkin');
     try {
-      const res = await this.api.memberCheckIn();
-      this.toast.emit({ message: res.alreadyCheckedIn ? 'Already checked in today!' : `Checked in! ${res.greeting.title}` });
+      const res = await this.memberApi.checkIn();
+      this.toast.show({ message: res.alreadyCheckedIn ? 'Already checked in today!' : `Checked in! ${res.greeting.title}` });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Check-in failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Check-in failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
@@ -461,11 +466,11 @@ export class MemberHomePageComponent implements OnInit {
   async checkOut() {
     this.busy.set('checkout');
     try {
-      await this.api.memberCheckOut();
-      this.toast.emit({ message: 'Workout completed and checked out! Great session!' });
+      await this.memberApi.checkOut();
+      this.toast.show({ message: 'Workout completed and checked out! Great session!' });
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Check-out failed', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Check-out failed', type: 'error' });
     } finally {
       this.busy.set(null);
     }
@@ -474,17 +479,17 @@ export class MemberHomePageComponent implements OnInit {
   async saveGoal() {
     this.busy.set('goal');
     try {
-      await this.api.updateWeeklyGoal({
+      await this.memberApi.updateWeeklyGoal({
         weekly_workout_target: Number(this.targetWorkouts),
         weekly_goal_note: this.goalNote,
         current_weight_kg: this.currentWeight ? Number(this.currentWeight) : null,
         target_weight_kg: this.targetWeight ? Number(this.targetWeight) : null,
       });
-      this.toast.emit({ message: 'Weekly goal updated!' });
+      this.toast.show({ message: 'Weekly goal updated!' });
       this.editingGoal.set(false);
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to update goal', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to update goal', type: 'error' });
     } finally {
       this.busy.set(null);
     }
@@ -494,18 +499,18 @@ export class MemberHomePageComponent implements OnInit {
     if (!this.logWeight && !this.logWater && !this.logNotes.trim()) return;
     this.busy.set('progress');
     try {
-      await this.api.logMemberProgress({
+      await this.memberApi.logProgress({
         weight_kg: this.logWeight ? Number(this.logWeight) : null,
         water_liters: this.logWater ? Number(this.logWater) : null,
         notes: this.logNotes,
       });
-      this.toast.emit({ message: 'Progress logged!' });
+      this.toast.show({ message: 'Progress logged!' });
       this.logWeight = '';
       this.logWater = '';
       this.logNotes = '';
       await this.load();
     } catch (err) {
-      this.toast.emit({ message: err instanceof Error ? err.message : 'Failed to log progress', type: 'error' });
+      this.toast.show({ message: err instanceof Error ? err.message : 'Failed to log progress', type: 'error' });
     } finally {
       this.busy.set(null);
     }
