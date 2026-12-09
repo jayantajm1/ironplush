@@ -1,6 +1,0 @@
-@IronPulse.Api_HostAddress = http://localhost:5150
-
-GET {{IronPulse.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
