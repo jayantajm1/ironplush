@@ -1,59 +1,50 @@
-# IronpulseWeb
+# IronPulse Frontend (`ironpulse-web`)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.27.
+Angular 19 standalone web application styled with Tailwind CSS v4 and `lucide-angular`.
 
-## Development server
+## Configuration & Environments
 
-To start a local development server, run:
+Environment files live in `src/environments/`:
+- `src/environments/environment.ts` (production build default)
+- `src/environments/environment.development.ts` (development build, swapped via `fileReplacements` in `angular.json`)
 
-```bash
-ng serve
+Configured keys:
+- `production`: `boolean`
+- `serverUrl`: Backend origin (default `http://localhost:5000`)
+- `apiBaseUrl`: `${serverUrl}/api`
+- `tokenStorageKey`: `localStorage` JWT key (`ironpulse_token`)
+
+`proxy.conf.json` also proxies `/api` to `http://127.0.0.1:5000` when using relative `/api` paths under `ng serve`.
+
+## Routing & Architecture
+
+- `src/app/app.route.ts`: Lazy-loaded standalone routes for `/login`, `/staff/*` (`dashboard`, `attendance`, `members`, `automation`, `community`, `settings`), and `/member/*` (`home`, `attendance`, `plans`, `community`, `support`), protected by `guestGuard` and `roleGuard` (`src/app/guards/auth.guard.ts`).
+- `src/app/services/`:
+  - `api-client.ts`: Base URL helper (`buildApiUrl`), token storage helpers, and JWT/error `authInterceptor`.
+  - `admin-api.service.ts` (`AdminApiService`): Mirrors `AdminController`.
+  - `auth-api.service.ts` (`AuthApiService`): Mirrors `AuthController`.
+  - `member-portal-api.service.ts` (`MemberPortalApiService`): Mirrors `MemberPortalController`.
+  - `public-api.service.ts` (`PublicApiService`): Mirrors `PublicController` (including `/api/health`, `/api/public/plans`, `/api/kiosk/check-in`).
+  - `api.service.ts` (`ApiService`): Backward-compatible facade delegating to the 4 controller services.
+  - `auth.service.ts` & `toast.service.ts`: Global auth session and toast notification state.
+- `src/app/components/`: Shared UI components (`kiosk-modal`, `status-badge`, `system-health-card`).
+- `src/app/pages/`: Login, staff pages (`staff/`), and member portal pages (`member/`).
+
+## Commands
+
+```powershell
+cd frontend
+npm install
+npm start       # ng serve at http://localhost:4200/
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+Build (outputs directly to `../backend/IronPulse.Api/wwwroot`):
+```powershell
+npm run build   # production build
+npx ng build --configuration development
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
+Unit tests (Karma + Jasmine):
+```powershell
+npx ng test --watch=false --browsers=ChromeHeadless
 ```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
