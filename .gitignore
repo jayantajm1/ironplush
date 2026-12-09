@@ -1,0 +1,24 @@
+# Exclude unrelated / legacy workspace folders from root repo
+/XAPI/
+/backend/
+/frontend/
+
+# .NET build & IDE artifacts
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/*.suo
+**/TestResults/
+
+# Node & Angular artifacts
+**/node_modules/
+**/.angular/
+**/dist/
+**/tmp/
+**/coverage/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
