@@ -29,16 +29,14 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
       </div>
 
       <div class="flex flex-col sm:flex-row gap-3">
-        <div class="relative flex-1">
-          <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-            <lucide-icon [img]="SearchIcon" class="w-4 h-4"></lucide-icon>
-          </span>
+        <div class="flex items-center gap-2.5 flex-1 rounded-xl bg-slate-900 border border-slate-800 px-3.5 focus-within:border-emerald-500">
+          <lucide-icon [img]="SearchIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
           <input
             type="text"
             [ngModel]="search()"
             (ngModelChange)="onSearchChange($event)"
             placeholder="Search name, phone, email, or GYM code..."
-            class="w-full rounded-xl bg-slate-900 border border-slate-800 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+            class="flex-1 min-w-0 bg-transparent py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />
         </div>
         <div class="flex flex-wrap items-center gap-1.5">

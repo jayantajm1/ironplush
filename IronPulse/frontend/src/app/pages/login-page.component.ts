@@ -86,33 +86,29 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
             @if (action() === 'signin' && role() === 'member') {
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Member Code or Phone</label>
-                <div class="relative">
-                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-                    <lucide-icon [img]="UserIcon" class="w-4 h-4"></lucide-icon>
-                  </span>
+                <div class="flex items-center gap-2.5 rounded-xl bg-slate-950 border border-slate-800 px-3.5 focus-within:border-emerald-500">
+                  <lucide-icon [img]="UserIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                   <input
                     type="text"
                     [(ngModel)]="identifier"
                     name="identifier"
                     placeholder="GYM-1002 or +919820112233"
                     required
-                    class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    class="flex-1 min-w-0 bg-transparent py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Member PIN</label>
-                <div class="relative">
-                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-                    <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4"></lucide-icon>
-                  </span>
+                <div class="flex items-center gap-2.5 rounded-xl bg-slate-950 border border-slate-800 px-3.5 focus-within:border-emerald-500">
+                  <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                   <input
                     type="password"
                     [(ngModel)]="pin"
                     name="pin"
                     placeholder="Default PIN: 1234"
                     required
-                    class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    class="flex-1 min-w-0 bg-transparent py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -121,31 +117,27 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
             @if (action() === 'signin' && role() === 'staff') {
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Staff Email</label>
-                <div class="relative">
-                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-                    <lucide-icon [img]="MailIcon" class="w-4 h-4"></lucide-icon>
-                  </span>
+                <div class="flex items-center gap-2.5 rounded-xl bg-slate-950 border border-slate-800 px-3.5 focus-within:border-emerald-500">
+                  <lucide-icon [img]="MailIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                   <input
                     type="email"
                     [(ngModel)]="email"
                     name="email"
                     required
-                    class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    class="flex-1 min-w-0 bg-transparent py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
-                <div class="relative">
-                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-                    <lucide-icon [img]="LockIcon" class="w-4 h-4"></lucide-icon>
-                  </span>
+                <div class="flex items-center gap-2.5 rounded-xl bg-slate-950 border border-slate-800 px-3.5 focus-within:border-emerald-500">
+                  <lucide-icon [img]="LockIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                   <input
                     type="password"
                     [(ngModel)]="password"
                     name="password"
                     required
-                    class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    class="flex-1 min-w-0 bg-transparent py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -154,16 +146,14 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
             @if (action() === 'signup' && role() === 'member') {
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1">Full Name *</label>
-                <div class="relative">
-                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
-                    <lucide-icon [img]="UserIcon" class="w-4 h-4"></lucide-icon>
-                  </span>
+                <div class="flex items-center gap-2.5 rounded-xl bg-slate-950 border border-slate-800 px-3.5 focus-within:border-emerald-500">
+                  <lucide-icon [img]="UserIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                   <input
                     required
                     [(ngModel)]="regName"
                     name="regName"
                     placeholder="e.g. Neha Singh"
-                    class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    class="flex-1 min-w-0 bg-transparent py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -171,25 +161,21 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label class="block text-xs font-medium text-slate-300 mb-1">Phone *</label>
-                  <div class="relative">
-                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500">
-                      <lucide-icon [img]="PhoneIcon" class="w-4 h-4"></lucide-icon>
-                    </span>
+                  <div class="flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 focus-within:border-emerald-500">
+                    <lucide-icon [img]="PhoneIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                     <input
                       required
                       [(ngModel)]="regPhone"
                       name="regPhone"
                       placeholder="+919876543211"
-                      class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                      class="flex-1 min-w-0 bg-transparent py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-slate-300 mb-1">Create PIN (4+ chars) *</label>
-                  <div class="relative">
-                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500">
-                      <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4"></lucide-icon>
-                    </span>
+                  <div class="flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 focus-within:border-emerald-500">
+                    <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                     <input
                       type="password"
                       required
@@ -197,7 +183,7 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
                       [(ngModel)]="regPin"
                       name="regPin"
                       placeholder="e.g. 4321"
-                      class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                      class="flex-1 min-w-0 bg-transparent py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -216,14 +202,12 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-slate-300 mb-1">Fitness Goal</label>
-                  <div class="relative">
-                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500">
-                      <lucide-icon [img]="TargetIcon" class="w-4 h-4"></lucide-icon>
-                    </span>
+                  <div class="flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 focus-within:border-emerald-500">
+                    <lucide-icon [img]="TargetIcon" class="w-4 h-4 text-slate-500 shrink-0"></lucide-icon>
                     <input
                       [(ngModel)]="regGoal"
                       name="regGoal"
-                      class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                      class="flex-1 min-w-0 bg-transparent py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
                 </div>

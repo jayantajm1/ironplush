@@ -272,10 +272,8 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                 <label for="member-weight-input" class="block text-[11px] font-medium text-slate-300 mb-1">
                   Body Weight (kg)
                 </label>
-                <div class="relative">
-                  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
-                    <lucide-icon [img]="ScaleIcon" class="w-3.5 h-3.5"></lucide-icon>
-                  </span>
+                <div class="flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 focus-within:border-emerald-500">
+                  <lucide-icon [img]="ScaleIcon" class="w-3.5 h-3.5 text-slate-400 shrink-0"></lucide-icon>
                   <input
                     id="member-weight-input"
                     type="number"
@@ -283,7 +281,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                     [(ngModel)]="logWeight"
                     name="logWeight"
                     placeholder="e.g. 68.5"
-                    class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                    class="flex-1 min-w-0 bg-transparent py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -291,10 +289,8 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                 <label for="member-water-input" class="block text-[11px] font-medium text-slate-300 mb-1">
                   Water Intake (L)
                 </label>
-                <div class="relative">
-                  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sky-400">
-                    <lucide-icon [img]="DropletsIcon" class="w-3.5 h-3.5"></lucide-icon>
-                  </span>
+                <div class="flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 focus-within:border-emerald-500">
+                  <lucide-icon [img]="DropletsIcon" class="w-3.5 h-3.5 text-sky-400 shrink-0"></lucide-icon>
                   <input
                     id="member-water-input"
                     type="number"
@@ -302,7 +298,7 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                     [(ngModel)]="logWater"
                     name="logWater"
                     placeholder="e.g. 3.0"
-                    class="w-full rounded-xl bg-slate-950 border border-slate-800 pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                    class="flex-1 min-w-0 bg-transparent py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
