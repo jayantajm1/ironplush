@@ -87,7 +87,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Member Code or Phone</label>
                 <div class="relative">
-                  <lucide-icon [img]="UserIcon" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5"></lucide-icon>
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
+                    <lucide-icon [img]="UserIcon" class="w-4 h-4"></lucide-icon>
+                  </span>
                   <input
                     type="text"
                     [(ngModel)]="identifier"
@@ -101,7 +103,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Member PIN</label>
                 <div class="relative">
-                  <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5"></lucide-icon>
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
+                    <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4"></lucide-icon>
+                  </span>
                   <input
                     type="password"
                     [(ngModel)]="pin"
@@ -118,7 +122,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Staff Email</label>
                 <div class="relative">
-                  <lucide-icon [img]="MailIcon" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5"></lucide-icon>
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
+                    <lucide-icon [img]="MailIcon" class="w-4 h-4"></lucide-icon>
+                  </span>
                   <input
                     type="email"
                     [(ngModel)]="email"
@@ -131,7 +137,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
                 <div class="relative">
-                  <lucide-icon [img]="LockIcon" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5"></lucide-icon>
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
+                    <lucide-icon [img]="LockIcon" class="w-4 h-4"></lucide-icon>
+                  </span>
                   <input
                     type="password"
                     [(ngModel)]="password"
@@ -147,7 +155,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
               <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1">Full Name *</label>
                 <div class="relative">
-                  <lucide-icon [img]="UserIcon" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></lucide-icon>
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
+                    <lucide-icon [img]="UserIcon" class="w-4 h-4"></lucide-icon>
+                  </span>
                   <input
                     required
                     [(ngModel)]="regName"
@@ -162,7 +172,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
                 <div>
                   <label class="block text-xs font-medium text-slate-300 mb-1">Phone *</label>
                   <div class="relative">
-                    <lucide-icon [img]="PhoneIcon" class="w-4 h-4 text-slate-500 absolute left-3 top-3"></lucide-icon>
+                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500">
+                      <lucide-icon [img]="PhoneIcon" class="w-4 h-4"></lucide-icon>
+                    </span>
                     <input
                       required
                       [(ngModel)]="regPhone"
@@ -175,7 +187,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
                 <div>
                   <label class="block text-xs font-medium text-slate-300 mb-1">Create PIN (4+ chars) *</label>
                   <div class="relative">
-                    <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4 text-slate-500 absolute left-3 top-3"></lucide-icon>
+                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500">
+                      <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4"></lucide-icon>
+                    </span>
                     <input
                       type="password"
                       required
@@ -203,7 +217,9 @@ import { KioskModalComponent } from '../components/kiosk-modal.component';
                 <div>
                   <label class="block text-xs font-medium text-slate-300 mb-1">Fitness Goal</label>
                   <div class="relative">
-                    <lucide-icon [img]="TargetIcon" class="w-4 h-4 text-slate-500 absolute left-3 top-3"></lucide-icon>
+                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500">
+                      <lucide-icon [img]="TargetIcon" class="w-4 h-4"></lucide-icon>
+                    </span>
                     <input
                       [(ngModel)]="regGoal"
                       name="regGoal"

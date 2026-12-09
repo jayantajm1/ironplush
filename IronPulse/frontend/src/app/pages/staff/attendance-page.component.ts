@@ -56,7 +56,9 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
       }
 
       <div class="relative">
-        <lucide-icon [img]="SearchIcon" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5"></lucide-icon>
+        <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-500">
+          <lucide-icon [img]="SearchIcon" class="w-4 h-4"></lucide-icon>
+        </span>
         <input
           type="text"
           [ngModel]="search()"

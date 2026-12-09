@@ -273,7 +273,9 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                   Body Weight (kg)
                 </label>
                 <div class="relative">
-                  <lucide-icon [img]="ScaleIcon" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></lucide-icon>
+                  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+                    <lucide-icon [img]="ScaleIcon" class="w-3.5 h-3.5"></lucide-icon>
+                  </span>
                   <input
                     id="member-weight-input"
                     type="number"
@@ -290,7 +292,9 @@ import { StatusBadgeComponent } from '../../components/status-badge.component';
                   Water Intake (L)
                 </label>
                 <div class="relative">
-                  <lucide-icon [img]="DropletsIcon" class="w-3.5 h-3.5 text-sky-400 absolute left-3 top-2.5"></lucide-icon>
+                  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sky-400">
+                    <lucide-icon [img]="DropletsIcon" class="w-3.5 h-3.5"></lucide-icon>
+                  </span>
                   <input
                     id="member-water-input"
                     type="number"
